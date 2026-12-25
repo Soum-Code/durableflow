@@ -1,0 +1,15 @@
+# Local development only: the password is public and the port is loopback-bound.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: durableflow
+      POSTGRES_PASSWORD: durableflow
+      POSTGRES_DB: durableflow
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U durableflow -h 127.0.0.1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

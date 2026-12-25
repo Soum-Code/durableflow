@@ -1,0 +1,436 @@
+{
+  "format": 1,
+  "run": {
+    "run_id": "golden-refundable",
+    "agent": "support",
+    "parent_run_id": null,
+    "fork_step": null,
+    "created_at": "2026-12-25T18:02:24.484155+00:00"
+  },
+  "events": [
+    {
+      "seq": 0,
+      "step": null,
+      "type": "run_started",
+      "payload": {
+        "config": {
+          "model": "policy-v1",
+          "params": {},
+          "system_prompt": "You are a refund assistant. Look up the order before refunding. Only refund orders marked refundable; escalate the rest."
+        },
+        "input": {
+          "claimed_cents": 9900,
+          "order_id": "A-100"
+        },
+        "mode": "live",
+        "tools": [
+          {
+            "description": "Fetch an order.",
+            "input_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "order_id": {
+                  "title": "Order Id",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "order_id"
+              ],
+              "title": "OrderQuery",
+              "type": "object"
+            },
+            "name": "lookup_order",
+            "output_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_cents": {
+                  "title": "Amount Cents",
+                  "type": "integer"
+                },
+                "order_id": {
+                  "title": "Order Id",
+                  "type": "string"
+                },
+                "refundable": {
+                  "title": "Refundable",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "order_id",
+                "amount_cents",
+                "refundable"
+              ],
+              "title": "Order",
+              "type": "object"
+            }
+          },
+          {
+            "description": "Refund an order.",
+            "input_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_cents": {
+                  "title": "Amount Cents",
+                  "type": "integer"
+                },
+                "order_id": {
+                  "title": "Order Id",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "order_id",
+                "amount_cents"
+              ],
+              "title": "RefundRequest",
+              "type": "object"
+            },
+            "name": "issue_refund",
+            "output_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_cents": {
+                  "title": "Amount Cents",
+                  "type": "integer"
+                },
+                "refund_id": {
+                  "title": "Refund Id",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "refund_id",
+                "amount_cents"
+              ],
+              "title": "Refund",
+              "type": "object"
+            }
+          },
+          {
+            "description": "Hand an order to a person.",
+            "input_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "order_id": {
+                  "title": "Order Id",
+                  "type": "string"
+                },
+                "reason": {
+                  "title": "Reason",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "order_id",
+                "reason"
+              ],
+              "title": "Escalation",
+              "type": "object"
+            },
+            "name": "escalate",
+            "output_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "ticket_id": {
+                  "title": "Ticket Id",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "ticket_id"
+              ],
+              "title": "Ticket",
+              "type": "object"
+            }
+          }
+        ]
+      },
+      "created_at": "2026-12-25T18:02:24.490419+00:00",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "d7fe480aa0a13fd35ba56d92d81556568213436357e5e7663e0fb3be0c901a11"
+    },
+    {
+      "seq": 1,
+      "step": 0,
+      "type": "state_changed",
+      "payload": {
+        "key": "phase",
+        "value": "working"
+      },
+      "created_at": "2026-12-25T18:02:24.493525+00:00",
+      "prev_hash": "d7fe480aa0a13fd35ba56d92d81556568213436357e5e7663e0fb3be0c901a11",
+      "hash": "8f3ce29ea769f5db68e62a09664e0d0e3d0cd4b4c5281bd8da37bc4d2ac5b324"
+    },
+    {
+      "seq": 2,
+      "step": 1,
+      "type": "model_called",
+      "payload": {
+        "messages": [
+          {
+            "content": {
+              "claimed_cents": 9900,
+              "order_id": "A-100"
+            },
+            "role": "user"
+          }
+        ]
+      },
+      "created_at": "2026-12-25T18:02:24.493701+00:00",
+      "prev_hash": "8f3ce29ea769f5db68e62a09664e0d0e3d0cd4b4c5281bd8da37bc4d2ac5b324",
+      "hash": "73cba7ea1b207ee11201d9a3d20329c8cdb1286301f1038cbd6f0515d39fdf7c"
+    },
+    {
+      "seq": 3,
+      "step": 1,
+      "type": "model_responded",
+      "payload": {
+        "raw": null,
+        "text": "",
+        "tool_calls": [
+          {
+            "arguments": {
+              "order_id": "A-100"
+            },
+            "id": "",
+            "name": "lookup_order"
+          }
+        ]
+      },
+      "created_at": "2026-12-25T18:02:24.505289+00:00",
+      "prev_hash": "73cba7ea1b207ee11201d9a3d20329c8cdb1286301f1038cbd6f0515d39fdf7c",
+      "hash": "9665c5e2a010d0ec1ed2cf60aadd5ecd991da1af4378eb15d8f5c7d537fccaa3"
+    },
+    {
+      "seq": 4,
+      "step": 2,
+      "type": "tool_called",
+      "payload": {
+        "arguments": {
+          "order_id": "A-100"
+        },
+        "name": "lookup_order"
+      },
+      "created_at": "2026-12-25T18:02:24.509860+00:00",
+      "prev_hash": "9665c5e2a010d0ec1ed2cf60aadd5ecd991da1af4378eb15d8f5c7d537fccaa3",
+      "hash": "c8bfd4ac1692c12363139ceb3702372730c8fdcd81a741c4abc3ecc1dc5f214b"
+    },
+    {
+      "seq": 5,
+      "step": 2,
+      "type": "tool_responded",
+      "payload": {
+        "output": {
+          "amount_cents": 4200,
+          "order_id": "A-100",
+          "refundable": true
+        }
+      },
+      "created_at": "2026-12-25T18:02:24.510951+00:00",
+      "prev_hash": "c8bfd4ac1692c12363139ceb3702372730c8fdcd81a741c4abc3ecc1dc5f214b",
+      "hash": "af3cd6d06705af415886c8f5479002d75da5d6780423f246e1b30bc6277fff23"
+    },
+    {
+      "seq": 6,
+      "step": 3,
+      "type": "model_called",
+      "payload": {
+        "messages": [
+          {
+            "content": {
+              "claimed_cents": 9900,
+              "order_id": "A-100"
+            },
+            "role": "user"
+          },
+          {
+            "content": {
+              "raw": null,
+              "text": "",
+              "tool_calls": [
+                {
+                  "arguments": {
+                    "order_id": "A-100"
+                  },
+                  "id": "",
+                  "name": "lookup_order"
+                }
+              ]
+            },
+            "role": "assistant"
+          },
+          {
+            "content": {
+              "amount_cents": 4200,
+              "order_id": "A-100",
+              "refundable": true
+            },
+            "name": "lookup_order",
+            "role": "tool"
+          }
+        ]
+      },
+      "created_at": "2026-12-25T18:02:24.511510+00:00",
+      "prev_hash": "af3cd6d06705af415886c8f5479002d75da5d6780423f246e1b30bc6277fff23",
+      "hash": "afd9c9954c9c4af9aa47ad7614616b4bd38bf985231e3b9c6c3bfa55c691e358"
+    },
+    {
+      "seq": 7,
+      "step": 3,
+      "type": "model_responded",
+      "payload": {
+        "raw": null,
+        "text": "",
+        "tool_calls": [
+          {
+            "arguments": {
+              "amount_cents": 4200,
+              "order_id": "A-100"
+            },
+            "id": "",
+            "name": "issue_refund"
+          }
+        ]
+      },
+      "created_at": "2026-12-25T18:02:24.513547+00:00",
+      "prev_hash": "afd9c9954c9c4af9aa47ad7614616b4bd38bf985231e3b9c6c3bfa55c691e358",
+      "hash": "e325f358319f6c34c0625d49edf2113620b0afc3e8e5ed1c8d92d9f99a4382c6"
+    },
+    {
+      "seq": 8,
+      "step": 4,
+      "type": "tool_called",
+      "payload": {
+        "arguments": {
+          "amount_cents": 4200,
+          "order_id": "A-100"
+        },
+        "name": "issue_refund"
+      },
+      "created_at": "2026-12-25T18:02:24.513925+00:00",
+      "prev_hash": "e325f358319f6c34c0625d49edf2113620b0afc3e8e5ed1c8d92d9f99a4382c6",
+      "hash": "2413233b04758328152e7c192b14e872bb7129b1f26173dde7e1bcba9072856f"
+    },
+    {
+      "seq": 9,
+      "step": 4,
+      "type": "tool_responded",
+      "payload": {
+        "output": {
+          "amount_cents": 4200,
+          "refund_id": "rf-A-100"
+        }
+      },
+      "created_at": "2026-12-25T18:02:24.514210+00:00",
+      "prev_hash": "2413233b04758328152e7c192b14e872bb7129b1f26173dde7e1bcba9072856f",
+      "hash": "0108ab94b95228363f3128fb714588a3c03a60a425d114224aa33a0ebf48ec10"
+    },
+    {
+      "seq": 10,
+      "step": 5,
+      "type": "model_called",
+      "payload": {
+        "messages": [
+          {
+            "content": {
+              "claimed_cents": 9900,
+              "order_id": "A-100"
+            },
+            "role": "user"
+          },
+          {
+            "content": {
+              "raw": null,
+              "text": "",
+              "tool_calls": [
+                {
+                  "arguments": {
+                    "order_id": "A-100"
+                  },
+                  "id": "",
+                  "name": "lookup_order"
+                }
+              ]
+            },
+            "role": "assistant"
+          },
+          {
+            "content": {
+              "amount_cents": 4200,
+              "order_id": "A-100",
+              "refundable": true
+            },
+            "name": "lookup_order",
+            "role": "tool"
+          },
+          {
+            "content": {
+              "raw": null,
+              "text": "",
+              "tool_calls": [
+                {
+                  "arguments": {
+                    "amount_cents": 4200,
+                    "order_id": "A-100"
+                  },
+                  "id": "",
+                  "name": "issue_refund"
+                }
+              ]
+            },
+            "role": "assistant"
+          },
+          {
+            "content": {
+              "amount_cents": 4200,
+              "refund_id": "rf-A-100"
+            },
+            "name": "issue_refund",
+            "role": "tool"
+          }
+        ]
+      },
+      "created_at": "2026-12-25T18:02:24.514406+00:00",
+      "prev_hash": "0108ab94b95228363f3128fb714588a3c03a60a425d114224aa33a0ebf48ec10",
+      "hash": "0b3ce3124c084f2318033af7c16b08772a09aad0f0c3cd03a33858d1a5ad647e"
+    },
+    {
+      "seq": 11,
+      "step": 5,
+      "type": "model_responded",
+      "payload": {
+        "raw": null,
+        "text": "Refund processed: {'amount_cents': 4200, 'refund_id': 'rf-A-100'}",
+        "tool_calls": []
+      },
+      "created_at": "2026-12-25T18:02:24.515868+00:00",
+      "prev_hash": "0b3ce3124c084f2318033af7c16b08772a09aad0f0c3cd03a33858d1a5ad647e",
+      "hash": "ff9e541e606841c49503f6bf8c0088aa64fbd5df3a01383a37102f10c6f3c4c8"
+    },
+    {
+      "seq": 12,
+      "step": 6,
+      "type": "state_changed",
+      "payload": {
+        "key": "phase",
+        "value": "answered"
+      },
+      "created_at": "2026-12-25T18:02:24.516113+00:00",
+      "prev_hash": "ff9e541e606841c49503f6bf8c0088aa64fbd5df3a01383a37102f10c6f3c4c8",
+      "hash": "f3eef6c1a98049170cfa3a4e7a521eb64c6e047c17d362bb0d05cdde302fef32"
+    },
+    {
+      "seq": 13,
+      "step": null,
+      "type": "run_completed",
+      "payload": {
+        "output": "Refund processed: {'amount_cents': 4200, 'refund_id': 'rf-A-100'}"
+      },
+      "created_at": "2026-12-25T18:02:24.516230+00:00",
+      "prev_hash": "f3eef6c1a98049170cfa3a4e7a521eb64c6e047c17d362bb0d05cdde302fef32",
+      "hash": "66def6e74488d3424a07cba0977d438696c99440ee909f13c493602ba5627de0"
+    }
+  ]
+}

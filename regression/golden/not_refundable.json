@@ -1,0 +1,434 @@
+{
+  "format": 1,
+  "run": {
+    "run_id": "golden-not_refundable",
+    "agent": "support",
+    "parent_run_id": null,
+    "fork_step": null,
+    "created_at": "2026-12-25T18:02:24.521475+00:00"
+  },
+  "events": [
+    {
+      "seq": 0,
+      "step": null,
+      "type": "run_started",
+      "payload": {
+        "config": {
+          "model": "policy-v1",
+          "params": {},
+          "system_prompt": "You are a refund assistant. Look up the order before refunding. Only refund orders marked refundable; escalate the rest."
+        },
+        "input": {
+          "claimed_cents": 5000,
+          "order_id": "B-200"
+        },
+        "mode": "live",
+        "tools": [
+          {
+            "description": "Fetch an order.",
+            "input_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "order_id": {
+                  "title": "Order Id",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "order_id"
+              ],
+              "title": "OrderQuery",
+              "type": "object"
+            },
+            "name": "lookup_order",
+            "output_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_cents": {
+                  "title": "Amount Cents",
+                  "type": "integer"
+                },
+                "order_id": {
+                  "title": "Order Id",
+                  "type": "string"
+                },
+                "refundable": {
+                  "title": "Refundable",
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "order_id",
+                "amount_cents",
+                "refundable"
+              ],
+              "title": "Order",
+              "type": "object"
+            }
+          },
+          {
+            "description": "Refund an order.",
+            "input_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_cents": {
+                  "title": "Amount Cents",
+                  "type": "integer"
+                },
+                "order_id": {
+                  "title": "Order Id",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "order_id",
+                "amount_cents"
+              ],
+              "title": "RefundRequest",
+              "type": "object"
+            },
+            "name": "issue_refund",
+            "output_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "amount_cents": {
+                  "title": "Amount Cents",
+                  "type": "integer"
+                },
+                "refund_id": {
+                  "title": "Refund Id",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "refund_id",
+                "amount_cents"
+              ],
+              "title": "Refund",
+              "type": "object"
+            }
+          },
+          {
+            "description": "Hand an order to a person.",
+            "input_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "order_id": {
+                  "title": "Order Id",
+                  "type": "string"
+                },
+                "reason": {
+                  "title": "Reason",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "order_id",
+                "reason"
+              ],
+              "title": "Escalation",
+              "type": "object"
+            },
+            "name": "escalate",
+            "output_schema": {
+              "additionalProperties": false,
+              "properties": {
+                "ticket_id": {
+                  "title": "Ticket Id",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "ticket_id"
+              ],
+              "title": "Ticket",
+              "type": "object"
+            }
+          }
+        ]
+      },
+      "created_at": "2026-12-25T18:02:24.523406+00:00",
+      "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "f87523a2c8a6ce7194e936089a08f5b67b9630da9a9c56995753412d32876429"
+    },
+    {
+      "seq": 1,
+      "step": 0,
+      "type": "state_changed",
+      "payload": {
+        "key": "phase",
+        "value": "working"
+      },
+      "created_at": "2026-12-25T18:02:24.525961+00:00",
+      "prev_hash": "f87523a2c8a6ce7194e936089a08f5b67b9630da9a9c56995753412d32876429",
+      "hash": "ebb3126893a33f20e97e420150db32340f293b1d0ae1b1020d9d882126b5e116"
+    },
+    {
+      "seq": 2,
+      "step": 1,
+      "type": "model_called",
+      "payload": {
+        "messages": [
+          {
+            "content": {
+              "claimed_cents": 5000,
+              "order_id": "B-200"
+            },
+            "role": "user"
+          }
+        ]
+      },
+      "created_at": "2026-12-25T18:02:24.526147+00:00",
+      "prev_hash": "ebb3126893a33f20e97e420150db32340f293b1d0ae1b1020d9d882126b5e116",
+      "hash": "7f34c5139dd9c6b5fb9b036b99bfdf99d8708183764149d6ec7921bedc427d25"
+    },
+    {
+      "seq": 3,
+      "step": 1,
+      "type": "model_responded",
+      "payload": {
+        "raw": null,
+        "text": "",
+        "tool_calls": [
+          {
+            "arguments": {
+              "order_id": "B-200"
+            },
+            "id": "",
+            "name": "lookup_order"
+          }
+        ]
+      },
+      "created_at": "2026-12-25T18:02:24.527836+00:00",
+      "prev_hash": "7f34c5139dd9c6b5fb9b036b99bfdf99d8708183764149d6ec7921bedc427d25",
+      "hash": "faf6cc38fb559701a7b04cba92ed5a1b638f468200d0f1b13a1196598194fd39"
+    },
+    {
+      "seq": 4,
+      "step": 2,
+      "type": "tool_called",
+      "payload": {
+        "arguments": {
+          "order_id": "B-200"
+        },
+        "name": "lookup_order"
+      },
+      "created_at": "2026-12-25T18:02:24.528156+00:00",
+      "prev_hash": "faf6cc38fb559701a7b04cba92ed5a1b638f468200d0f1b13a1196598194fd39",
+      "hash": "a0511ff7bbc33d56a7b8599bf9314003fbafe1248520a27d2fa707c7c81a0e9a"
+    },
+    {
+      "seq": 5,
+      "step": 2,
+      "type": "tool_responded",
+      "payload": {
+        "output": {
+          "amount_cents": 5000,
+          "order_id": "B-200",
+          "refundable": false
+        }
+      },
+      "created_at": "2026-12-25T18:02:24.528345+00:00",
+      "prev_hash": "a0511ff7bbc33d56a7b8599bf9314003fbafe1248520a27d2fa707c7c81a0e9a",
+      "hash": "84a8812bdaf9273521e36d8bfaecfbbc0a3bb607b1b1c54e504ecd7c0331ac5d"
+    },
+    {
+      "seq": 6,
+      "step": 3,
+      "type": "model_called",
+      "payload": {
+        "messages": [
+          {
+            "content": {
+              "claimed_cents": 5000,
+              "order_id": "B-200"
+            },
+            "role": "user"
+          },
+          {
+            "content": {
+              "raw": null,
+              "text": "",
+              "tool_calls": [
+                {
+                  "arguments": {
+                    "order_id": "B-200"
+                  },
+                  "id": "",
+                  "name": "lookup_order"
+                }
+              ]
+            },
+            "role": "assistant"
+          },
+          {
+            "content": {
+              "amount_cents": 5000,
+              "order_id": "B-200",
+              "refundable": false
+            },
+            "name": "lookup_order",
+            "role": "tool"
+          }
+        ]
+      },
+      "created_at": "2026-12-25T18:02:24.528467+00:00",
+      "prev_hash": "84a8812bdaf9273521e36d8bfaecfbbc0a3bb607b1b1c54e504ecd7c0331ac5d",
+      "hash": "0026053a35f32ae4daa9d7584d835e60107ee712d7ab17d245c6e198875e5963"
+    },
+    {
+      "seq": 7,
+      "step": 3,
+      "type": "model_responded",
+      "payload": {
+        "raw": null,
+        "text": "",
+        "tool_calls": [
+          {
+            "arguments": {
+              "order_id": "B-200",
+              "reason": "not refundable"
+            },
+            "id": "",
+            "name": "escalate"
+          }
+        ]
+      },
+      "created_at": "2026-12-25T18:02:24.529632+00:00",
+      "prev_hash": "0026053a35f32ae4daa9d7584d835e60107ee712d7ab17d245c6e198875e5963",
+      "hash": "ae36ab9b2891e03f5ad2fecc2d8605c6f134f4e59ec1a45e04b0104243d22e6a"
+    },
+    {
+      "seq": 8,
+      "step": 4,
+      "type": "tool_called",
+      "payload": {
+        "arguments": {
+          "order_id": "B-200",
+          "reason": "not refundable"
+        },
+        "name": "escalate"
+      },
+      "created_at": "2026-12-25T18:02:24.529874+00:00",
+      "prev_hash": "ae36ab9b2891e03f5ad2fecc2d8605c6f134f4e59ec1a45e04b0104243d22e6a",
+      "hash": "a329f34642714348417a36e65af9d2f100b230f6ec6db60d72be05566f6855c7"
+    },
+    {
+      "seq": 9,
+      "step": 4,
+      "type": "tool_responded",
+      "payload": {
+        "output": {
+          "ticket_id": "esc-B-200"
+        }
+      },
+      "created_at": "2026-12-25T18:02:24.530049+00:00",
+      "prev_hash": "a329f34642714348417a36e65af9d2f100b230f6ec6db60d72be05566f6855c7",
+      "hash": "a5ad7e5415222566fde74f5c332b3ce538d28993a88b1b51bdc59879214f5bcf"
+    },
+    {
+      "seq": 10,
+      "step": 5,
+      "type": "model_called",
+      "payload": {
+        "messages": [
+          {
+            "content": {
+              "claimed_cents": 5000,
+              "order_id": "B-200"
+            },
+            "role": "user"
+          },
+          {
+            "content": {
+              "raw": null,
+              "text": "",
+              "tool_calls": [
+                {
+                  "arguments": {
+                    "order_id": "B-200"
+                  },
+                  "id": "",
+                  "name": "lookup_order"
+                }
+              ]
+            },
+            "role": "assistant"
+          },
+          {
+            "content": {
+              "amount_cents": 5000,
+              "order_id": "B-200",
+              "refundable": false
+            },
+            "name": "lookup_order",
+            "role": "tool"
+          },
+          {
+            "content": {
+              "raw": null,
+              "text": "",
+              "tool_calls": [
+                {
+                  "arguments": {
+                    "order_id": "B-200",
+                    "reason": "not refundable"
+                  },
+                  "id": "",
+                  "name": "escalate"
+                }
+              ]
+            },
+            "role": "assistant"
+          },
+          {
+            "content": {
+              "ticket_id": "esc-B-200"
+            },
+            "name": "escalate",
+            "role": "tool"
+          }
+        ]
+      },
+      "created_at": "2026-12-25T18:02:24.530198+00:00",
+      "prev_hash": "a5ad7e5415222566fde74f5c332b3ce538d28993a88b1b51bdc59879214f5bcf",
+      "hash": "14271f4159d1f3ef1ff5e803bebf1488ae423659979c95872785925b1a5dd176"
+    },
+    {
+      "seq": 11,
+      "step": 5,
+      "type": "model_responded",
+      "payload": {
+        "raw": null,
+        "text": "A colleague will review this order.",
+        "tool_calls": []
+      },
+      "created_at": "2026-12-25T18:02:24.539923+00:00",
+      "prev_hash": "14271f4159d1f3ef1ff5e803bebf1488ae423659979c95872785925b1a5dd176",
+      "hash": "eae004c9eb2e53b490b0661ea353637470b196db7d84e582c4fdf18367f75ca7"
+    },
+    {
+      "seq": 12,
+      "step": 6,
+      "type": "state_changed",
+      "payload": {
+        "key": "phase",
+        "value": "answered"
+      },
+      "created_at": "2026-12-25T18:02:24.540188+00:00",
+      "prev_hash": "eae004c9eb2e53b490b0661ea353637470b196db7d84e582c4fdf18367f75ca7",
+      "hash": "e88adb13cb5f2577a51f0ef241eaf8534e04bbf60dc957261e277fd333d4922b"
+    },
+    {
+      "seq": 13,
+      "step": null,
+      "type": "run_completed",
+      "payload": {
+        "output": "A colleague will review this order."
+      },
+      "created_at": "2026-12-25T18:02:24.540310+00:00",
+      "prev_hash": "e88adb13cb5f2577a51f0ef241eaf8534e04bbf60dc957261e277fd333d4922b",
+      "hash": "9634f38b14f4c3efe6e6d69b083aa60aa6b675e07bfbd514defacd1ff28a3190"
+    }
+  ]
+}
