@@ -145,3 +145,7 @@ Steps were tool calls with a 256-byte payload. Source: [benchmarks/results/laten
 ## Telemetry
 
 DurableFlow emits OpenTelemetry spans `durableflow.run` and `durableflow.step` (executed steps only). They carry ids, step numbers and tool names, never prompts or payloads. Configure an SDK and exporter to collect them; during offline replay the exporter must use loopback.
+
+## License
+
+[MIT](LICENSE)
