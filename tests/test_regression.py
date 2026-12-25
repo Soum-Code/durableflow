@@ -99,6 +99,17 @@ def test_recorded_model_failure_replays_as_the_same_failure(tmp_path: Path) -> N
     assert run_regression([golden], agent, config).status == "passed"
 
 
+def test_golden_run_keeps_lone_surrogates(tmp_path: Path) -> None:
+    agent = Agent("echo", lambda ctx, text: text)
+    config = ModelConfig(model="m", system_prompt="")
+    golden = tmp_path / "g.json"
+    with open_store(":memory:") as store:
+        live = start(store, agent, lambda _: ModelResponse(), config, "file-\udc80")
+        golden.write_text(export_golden(store, live.run_id), encoding="utf-8")
+    assert load_golden(golden).events[-1].payload == {"output": "file-\udc80"}
+    assert run_regression([golden], agent, config).status == "passed"
+
+
 def test_unimportable_agent_is_an_error_not_a_regression(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

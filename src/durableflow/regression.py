@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import json
 from collections import defaultdict, deque
 from collections.abc import Sequence
 from enum import StrEnum
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel, JsonValue, ValidationError
+from pydantic import BaseModel, JsonValue
 
 from durableflow.agent import Agent, Model, ModelConfig, ModelRequest, ModelResponse
 from durableflow.engine import (
@@ -145,14 +146,17 @@ def export_golden(store: SqlStore, run_id: str) -> str:
     events = load_events(store, run_id)
     if events[-1].type not in TERMINAL:
         raise DurableFlowError(f"run {run_id} has not finished, so it cannot be a golden run")
-    return GoldenRun(run=store.get_run(run_id), events=events).model_dump_json(indent=2) + "\n"
+    golden = GoldenRun(run=store.get_run(run_id), events=events)
+    # The json module, unlike Pydantic's writer and parser, round-trips lone
+    # surrogates, which real tool output can contain (Windows file names).
+    return json.dumps(golden.model_dump(), indent=2) + "\n"
 
 
 def load_golden(path: Path) -> GoldenRun:
     try:
-        golden = GoldenRun.model_validate_json(path.read_text(encoding="utf-8"))
+        golden = GoldenRun.model_validate(json.loads(path.read_text(encoding="utf-8")))
         verify_chain(golden.events)
-    except (OSError, UnicodeDecodeError, ValidationError, JournalCorruptError) as exc:
+    except (OSError, ValueError, JournalCorruptError) as exc:
         raise JournalCorruptError(f"cannot load golden run {path}: {exc}") from exc
     if golden.events[-1].type not in TERMINAL:
         raise JournalCorruptError(f"golden run {path} has not finished")
