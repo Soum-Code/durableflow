@@ -11,7 +11,7 @@ It needs no agent framework. An agent is a plain Python function.
 Needs Git and Python 3.11 or newer.
 
 ```powershell
-git clone <repository-url> DurableFlow
+git clone https://github.com/Soum-Code/durableflow.git DurableFlow
 Set-Location DurableFlow
 powershell -ExecutionPolicy Bypass -File .\scripts\quickstart.ps1
 ```
