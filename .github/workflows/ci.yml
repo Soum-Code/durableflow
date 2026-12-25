@@ -20,8 +20,8 @@ jobs:
         python: ["3.11", "3.13"]
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install -e '.[dev]'
@@ -44,8 +44,8 @@ jobs:
     env:
       DURABLEFLOW_TEST_POSTGRES: postgresql://durableflow:durableflow@127.0.0.1:5432/durableflow
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - run: python -m pip install -e '.[dev]'
@@ -54,8 +54,8 @@ jobs:
   regression-gate:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
       - name: Quickstart from a clean clone
@@ -73,7 +73,7 @@ jobs:
           .\.venv\Scripts\python.exe -m durableflow.cli regress --agent examples.support_agent:AGENT --config examples.support_agent:WEAKENED_CONFIG --model examples.support_agent:policy_model --golden regression/golden
           if ($LASTEXITCODE -ne 1) { throw "expected exit code 1, got $LASTEXITCODE" }
           exit 0
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: regression-report
