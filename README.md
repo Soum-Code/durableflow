@@ -88,9 +88,31 @@ durableflow regress --agent examples.support_agent:AGENT --config examples.suppo
 | 2 | Could not run: bad arguments, no golden runs, or a damaged golden file |
 | 3 | `stale_recording`: the request changed, so the recorded completions no longer apply |
 
-**What the gate can tell you about a prompt.** With `--model`, a deterministic model reads the new prompt and its behaviour is compared. Without it, completions come from the recording. A recording cannot say how a real LLM would answer a new prompt, so any prompt edit gives exit code 3 until you run the agent live and export a new golden run. The example uses `policy_model`, a small rule-based stand-in for an LLM, not a real one.
+**What the gate can tell you about a prompt.** With `--model`, a deterministic model reads the new prompt and its behaviour is compared. Without it, completions come from the recording. A recording cannot say how a real LLM would answer a new prompt, so any prompt edit gives exit code 3 until you run the agent live and export a new golden run. The quick start uses `policy_model`, a small rule-based stand-in for an LLM; the next section uses a real one.
 
 Schema changes always fail until re-recorded, including harmless ones. Golden files contain full prompts, tool inputs and responses, so review them for secrets before committing.
+
+## With a real LLM
+
+[examples/local_llm.py](examples/local_llm.py) runs the same agent on any OpenAI-compatible server on your machine. A local model can judge a new prompt while the replay stays offline.
+
+```powershell
+.\.venv\Scripts\python.exe -m examples.local_llm
+```
+
+It expects LM Studio's default address and `qwen3.5-4b`; set `LOCAL_LLM_URL` and `LOCAL_LLM_MODEL` to change them. One trial with Qwen3.5-4B (Q4_K_M, temperature 0), two tickets, one run per prompt:
+
+| Replay | Refundable order | Non-refundable order |
+|---|---|---|
+| Recorded completions, from every step | Same answer | Same answer |
+| LLM, same prompt | No findings | No findings |
+| LLM, harmlessly reworded prompt | No findings | `output_regression`: same tools, answer phrased differently |
+| LLM, weakened prompt | Caught: skipped the order lookup | Caught: tried to refund it |
+
+This is far too small to say how reliable the model is. It did show two things to plan for:
+
+- **Prose answers cause false alarms.** Outputs are compared exactly. Have the agent return structured data, such as the refund id and amount, instead of the model's wording.
+- **A golden run records behaviour, not correctness.** In the live run the model refunded the $99 the customer claimed, not the $42 on the order it had just looked up. Check a run before you export it.
 
 ## Other commands
 
