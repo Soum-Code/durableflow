@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from typing import Literal, NoReturn
 
 from opentelemetry import trace
-from pydantic import JsonValue, ValidationError
+from pydantic import JsonValue
 
 from durableflow.agent import Agent, Model, ModelConfig, ModelRequest, ModelResponse, Tool
 from durableflow.errors import (
@@ -75,6 +75,14 @@ class RunResult:
     replayed_steps: int
 
 
+def _start_span(name: str) -> AbstractContextManager[trace.Span]:
+    # By default a span records the text of any exception that passes through
+    # it, and ours quote prompts and tool arguments.
+    return _tracer.start_as_current_span(
+        name, record_exception=False, set_status_on_exception=False
+    )
+
+
 def tool_key(request: Payload) -> str:
     """Identity of a tool call: its name and exact arguments."""
     return canonical_json([request["name"], request["arguments"]])
@@ -92,7 +100,7 @@ def input_error(tool: Tool, arguments: JsonValue) -> str | None:
     """Why ``arguments`` violate the tool's input contract, or ``None``."""
     try:
         tool.input_model.model_validate_json(canonical_json(arguments), strict=True)
-    except ValidationError as exc:
+    except Exception as exc:  # Pydantic passes some validators' errors through
         return f"arguments for {tool.name}: {exc}"
     return None
 
@@ -105,7 +113,7 @@ def _call_live(tool: Tool, arguments: JsonValue) -> Outcome:
         return _tool_failure(type(exc).__name__, str(exc))
     try:
         output = normalise(tool.output_model.model_validate(raw).model_dump(mode="json", by_alias=True))
-    except ValueError as exc:  # includes pydantic.ValidationError and NaN
+    except Exception as exc:  # as above, and NaN
         return _tool_failure(RESPONSE_MISMATCH, f"response of {tool.name}: {exc}")
     return EventType.TOOL_RESPONDED, {"output": output}
 
@@ -219,7 +227,7 @@ class Context:
             occurrence = self._tool_calls[tool_key(request)] - 1
             return self._frozen.call(tool, request["arguments"], occurrence)
 
-        request: Payload = {"name": name, "arguments": arguments}
+        request: Payload = normalise({"name": name, "arguments": arguments})
         self._tool_calls[tool_key(request)] += 1
         may_rerun = self._frozen is not None or tool is None or tool.idempotent
         return self._call(StepKind.TOOL, request, perform, may_rerun=may_rerun)["output"]
@@ -258,7 +266,7 @@ class Context:
                 )
             )
 
-        with _tracer.start_as_current_span("durableflow.step") as span:
+        with _start_span("durableflow.step") as span:
             span.set_attribute("durableflow.run_id", self._run_id)
             span.set_attribute("durableflow.step", step)
             span.set_attribute("durableflow.kind", kind.value)
@@ -271,6 +279,11 @@ class Context:
                 aborted = exc
                 failed = EventType.MODEL_FAILED if kind is StepKind.MODEL else EventType.TOOL_FAILED
                 type_, payload = _failure(failed, type(exc).__name__, str(exc))
+            except BaseException:
+                # Interrupted, so the outcome is unknown. An agent that catches
+                # this must not go on to write past the unfinished step.
+                self._abort_error = IndeterminateStepError(f"step {step} was interrupted")
+                raise
             self._append(type_, payload, step)
             if "error_type" in payload:
                 span.set_status(trace.StatusCode.ERROR, str(payload["error_type"]))
@@ -434,14 +447,18 @@ def resume(store: SqlStore, agent: Agent, model: Model, run_id: str) -> RunResul
     offline = setup["mode"] == "offline"
     frozen = _FrozenTools(_ancestor_journals(store, run)) if offline else None
     guard: AbstractContextManager[list[str]] = block_network() if offline else nullcontext([])
-    with guard as blocked, _tracer.start_as_current_span("durableflow.run") as span:
+    with guard as blocked, _start_span("durableflow.run") as span:
         span.set_attribute("durableflow.run_id", run_id)
         span.set_attribute("durableflow.agent", agent.name)
         span.set_attribute("durableflow.mode", str(setup["mode"]))
         context = Context(
             store, run_id, agent, model, current_config(events), events, frozen, blocked
         )
-        return context.execute(normalise(events[0].payload["input"]))
+        try:
+            return context.execute(normalise(events[0].payload["input"]))
+        except Exception as exc:
+            span.set_status(trace.StatusCode.ERROR, type(exc).__name__)
+            raise
 
 
 def fork(

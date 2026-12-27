@@ -146,6 +146,17 @@ def export_golden(store: SqlStore, run_id: str) -> str:
     events = load_events(store, run_id)
     if events[-1].type not in TERMINAL:
         raise DurableFlowError(f"run {run_id} has not finished, so it cannot be a golden run")
+    setup, used = "", set()
+    for event in events:
+        if event.type in (EventType.RUN_STARTED, EventType.RUN_FORKED):
+            setup = canonical_json([event.payload["config"], event.payload["tools"]])
+        elif event.type is EventType.MODEL_CALLED:
+            used.add(setup)
+    if len(used) > 1:
+        raise DurableFlowError(
+            f"run {run_id} used more than one prompt, model or tool set, but the gate replays a "
+            "golden run with a single one; record a run from the start instead"
+        )
     golden = GoldenRun(run=store.get_run(run_id), events=events)
     # The json module, unlike Pydantic's writer and parser, round-trips lone
     # surrogates, which real tool output can contain (Windows file names).

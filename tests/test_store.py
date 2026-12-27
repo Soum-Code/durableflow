@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -80,6 +81,13 @@ def test_corruption_is_detected(tmp_path: Path) -> None:
         store._connection.execute("UPDATE durableflow_events SET payload = '{\"input\":2}'")
         with pytest.raises(JournalCorruptError, match="hash chain broken at seq 0"):
             load_events(store, "r1")
+
+
+def test_new_database_can_be_opened_by_several_workers_at_once(tmp_path: Path) -> None:
+    with ThreadPoolExecutor(6) as pool:
+        for attempt in range(10):
+            path = str(tmp_path / f"{attempt}.db")
+            list(pool.map(lambda _, path=path: open_store(path).close(), range(6)))
 
 
 def test_unopenable_database_is_a_store_error(tmp_path: Path) -> None:

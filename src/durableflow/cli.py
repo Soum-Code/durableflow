@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import importlib
+import io
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -163,8 +164,14 @@ def _parser() -> argparse.ArgumentParser:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        # A piped Windows console cannot encode every file name or agent name.
+        sys.stdout.reconfigure(errors="backslashreplace")
     try:
         return int(args.handler(args))
+    except SystemExit as exc:  # from user code; its exit code is not a verdict
+        print(f"error: the code under test exited (code {exc.code})", file=sys.stderr)
+        return EXIT_ERROR
     except (DurableFlowError, OSError) as exc:
         print(f"error: {ascii(str(exc))[1:-1]}", file=sys.stderr)
         return EXIT_ERROR

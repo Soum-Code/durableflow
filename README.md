@@ -74,11 +74,11 @@ The hash chain detects corruption and hand-edited files. It is not protection ag
 A golden run is a finished run exported to JSON and committed. The gate replays each one offline against your current code and prompt.
 
 ```powershell
-durableflow export <run-id> --out regression\golden\my_case.json
+.\.venv\Scripts\durableflow.exe export <run-id> --out regression\golden\my_case.json
 ```
 
 ```powershell
-durableflow regress --agent examples.support_agent:AGENT --config examples.support_agent:CONFIG --model examples.support_agent:policy_model --golden regression\golden --report regression-report.json
+.\.venv\Scripts\durableflow.exe regress --agent examples.support_agent:AGENT --config examples.support_agent:CONFIG --model examples.support_agent:policy_model --golden regression\golden --report regression-report.json
 ```
 
 | Exit code | Meaning |
@@ -115,6 +115,8 @@ This is far too small to say how reliable the model is. It did show two things t
 - **A golden run records behaviour, not correctness.** In the live run the model refunded the $99 the customer claimed, not the $42 on the order it had just looked up. Check a run before you export it.
 
 ## Other commands
+
+Run these with `.\.venv\Scripts\` in front, or activate `.venv` first.
 
 | Command | Purpose |
 |---|---|
@@ -162,6 +164,8 @@ Steps were tool calls with a 256-byte payload. Source: [benchmarks/results/laten
 - **Exact matching.** A reworded argument counts as a new call and ends an offline replay.
 - **Recorded responses are not a simulation.** If a new prompt skips a transfer, a later balance check still returns the balance from after the transfer.
 - **The network block is a backstop.** It does not cover subprocesses, libraries with their own C sockets (gRPC, uvloop) or a proxy on loopback. Registered tools are never called either way.
+- **One prompt per golden run.** A run that switched prompt, model or tools partway cannot be exported. To replay one from before the switch, pass a model; its recorded completions only fit from the switch onward.
+- **Broken Unicode.** A lone surrogate can be recorded in a tool's response, but is rejected as a tool argument.
 - **Storage.** Each model step stores its full message list, so long conversations grow quadratically.
 
 ## Telemetry

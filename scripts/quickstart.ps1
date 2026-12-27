@@ -10,10 +10,10 @@ function Invoke-Step([string]$Name, [scriptblock]$Command) {
 
 $python = '.\.venv\Scripts\python.exe'
 if (-not (Test-Path -LiteralPath $python)) {
+    Invoke-Step 'Check Python 3.11+' {
+        python -c 'import sys; sys.exit(sys.version_info < (3, 11))'
+    }
     Invoke-Step 'Create .venv' { python -m venv .venv }
-}
-Invoke-Step 'Check Python 3.11+' {
-    & $python -c 'import sys; sys.exit(sys.version_info < (3, 11))'
 }
 Invoke-Step 'Install' { & $python -m pip install --quiet --disable-pip-version-check -e '.[dev]' }
 Invoke-Step 'Run and fork the example agent' { & $python examples\support_agent.py }

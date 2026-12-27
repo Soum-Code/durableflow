@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import io
 import json
+import sys
 from pathlib import Path
 
 import pytest
@@ -15,10 +17,13 @@ from durableflow import (
     ModelResponse,
     StepFailedError,
     cli,
+    fork,
     open_store,
+    resume,
     run_regression,
     start,
 )
+from durableflow.errors import DurableFlowError
 from durableflow.regression import export_golden, load_golden
 
 GOLDEN = Path(__file__).parent.parent / "regression" / "golden"
@@ -116,6 +121,42 @@ def test_unimportable_agent_is_an_error_not_a_regression(
     (tmp_path / "broken_agent.py").write_text("def (", encoding="utf-8")
     monkeypatch.syspath_prepend(str(tmp_path))
     assert regress(tmp_path / "r.json", agent="broken_agent:AGENT") == (2, set())
+
+
+def test_code_that_exits_cannot_pass_the_gate(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "exiting_agent.py").write_text("import sys; sys.exit(0)", encoding="utf-8")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    assert regress(tmp_path / "r.json", agent="exiting_agent:AGENT") == (2, set())
+
+
+def test_run_that_changed_prompt_midway_cannot_be_a_golden(tmp_path: Path) -> None:
+    from examples.support_agent import AGENT, CONFIG, TICKETS, WEAKENED_CONFIG, policy_model
+
+    with open_store(":memory:") as store:
+        live = start(store, AGENT, policy_model, CONFIG, TICKETS["refundable"])
+        for step, exportable in ((0, True), (3, False)):
+            child = fork(
+                store, AGENT, live.run_id, from_step=step, mode="live", config=WEAKENED_CONFIG
+            )
+            resume(store, AGENT, policy_model, child)
+            if exportable:
+                assert export_golden(store, child)
+            else:
+                with pytest.raises(DurableFlowError, match="more than one"):
+                    export_golden(store, child)
+
+
+def test_unprintable_file_name_does_not_fail_the_gate(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    suite = tmp_path / "suite"
+    suite.mkdir()
+    golden = (GOLDEN / "refundable.json").read_text(encoding="utf-8")
+    (suite / "払い戻し.json").write_text(golden, encoding="utf-8")
+    monkeypatch.setattr(sys, "stdout", io.TextIOWrapper(io.BytesIO(), encoding="cp1252"))
+    assert regress(tmp_path / "r.json", golden=suite) == (0, set())
 
 
 def test_empty_suite_and_edited_golden_are_errors(tmp_path: Path) -> None:

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
+import time
 from abc import ABC, abstractmethod
 from collections.abc import Iterator, Sequence
 from contextlib import AbstractContextManager, contextmanager
@@ -195,7 +196,7 @@ class SqliteStore(SqlStore):
         with self._translate_errors():
             self._connection = sqlite3.connect(path, isolation_level=None, timeout=30)
             try:
-                self._connection.execute("PRAGMA journal_mode = WAL")
+                self._enable_wal()
                 # FULL fsyncs every commit. NORMAL is faster but can lose the
                 # latest commits on power loss, which would break write-ahead.
                 self._connection.execute("PRAGMA synchronous = FULL")
@@ -204,6 +205,19 @@ class SqliteStore(SqlStore):
             except sqlite3.Error:
                 self._connection.close()
                 raise
+
+    def _enable_wal(self) -> None:
+        # SQLite's own timeout does not cover several connections converting a
+        # new database at once.
+        deadline = time.monotonic() + 30
+        while True:
+            try:
+                self._connection.execute("PRAGMA journal_mode = WAL")
+                return
+            except sqlite3.OperationalError as exc:
+                if exc.sqlite_errorcode != sqlite3.SQLITE_BUSY or time.monotonic() > deadline:
+                    raise
+                time.sleep(0.01)
 
     @contextmanager
     def _transaction(self) -> Iterator[None]:

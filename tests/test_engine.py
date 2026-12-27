@@ -12,7 +12,7 @@ import pytest
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
-from pydantic import BaseModel, ConfigDict, JsonValue, computed_field
+from pydantic import BaseModel, ConfigDict, JsonValue, computed_field, field_validator
 
 from durableflow import (
     Agent,
@@ -396,6 +396,67 @@ def test_recorded_output_need_not_parse_as_its_own_model(store: SqlStore) -> Non
     assert replay(store, agent, no_model, live.run_id).output == {"n": 1, "double": 2}
 
 
+class Price(BaseModel):
+    n: int
+
+    @field_validator("n", mode="before")
+    @classmethod
+    def unwrap(cls, value: Any) -> Any:
+        return value["amount"]  # TypeError or KeyError, which Pydantic does not wrap
+
+
+@pytest.mark.parametrize("broken", ["input", "output"])
+def test_exception_inside_a_validator_is_a_recorded_failure(store: SqlStore, broken: str) -> None:
+    def run(ctx: Context, _: JsonValue) -> JsonValue:
+        try:
+            ctx.call_tool("t", {"n": 1})
+        except StepFailedError as exc:
+            ctx.set_state("failed", exc.error_type)
+            return exc.error_type
+        return "ok"
+
+    given: type[BaseModel] = Price if broken == "input" else Number
+    returned: type[BaseModel] = Price if broken == "output" else Number
+    agent = Agent("prices", run, (Tool("t", "", given, returned, lambda _: {"n": None}),))
+    live = start(store, agent, no_model, PLAIN, None)
+    assert live.output == {"input": "RequestSchemaMismatch", "output": "ResponseSchemaMismatch"}[
+        broken
+    ]
+    assert replay(store, agent, no_model, live.run_id).output == live.output
+
+
+def test_interrupted_tool_cannot_be_swallowed(store: SqlStore) -> None:
+    def tool(_: Number) -> Number:
+        raise SystemExit
+
+    def run(ctx: Context, _: JsonValue) -> JsonValue:
+        try:
+            ctx.call_tool("t", {"n": 1})
+        except SystemExit:
+            pass
+        return "done"
+
+    with pytest.raises(IndeterminateStepError):
+        start(store, number_agent(run, tool), no_model, PLAIN, None, run_id="r")
+    assert load_events(store, "r")[-1].type is EventType.TOOL_CALLED
+
+
+def test_arguments_that_are_not_yet_json_match_their_recording(store: SqlStore) -> None:
+    class Prices(BaseModel):
+        prices: dict[str, int]
+
+    counter = iter(range(9))
+
+    def run(ctx: Context, _: JsonValue) -> JsonValue:
+        arguments: Any = {"prices": {9: 1, 10: 1}}  # sorts differently as integers and as text
+        return [ctx.call_tool("t", arguments), ctx.call_tool("t", arguments)]
+
+    agent = Agent("prices", run, (Tool("t", "", Prices, Number, lambda _: {"n": next(counter)}),))
+    live = start(store, agent, no_model, PLAIN, None)
+    assert live.output == [{"n": 0}, {"n": 1}]
+    assert replay(store, agent, no_model, live.run_id).output == live.output
+
+
 def test_loopback_stays_open_offline(store: SqlStore) -> None:
     live = start(store, AGENT, policy_model, CONFIG, TICKETS["refundable"])
     with socket.create_server(("127.0.0.1", 0)) as server:
@@ -422,8 +483,12 @@ def test_spans_cover_executed_steps_without_payloads(
     provider = TracerProvider()
     provider.add_span_processor(SimpleSpanProcessor(exporter))
     monkeypatch.setattr(engine, "_tracer", provider.get_tracer("test"))
-    result = start(store, AGENT, policy_model, CONFIG, TICKETS["refundable"])
+    result = start(store, AGENT, policy_model, CONFIG, TICKETS["not_refundable"])
     spans = exporter.get_finished_spans()
     assert [span.name for span in spans].count("durableflow.step") == result.steps - 2  # not state
     assert spans[-1].name == "durableflow.run"
-    assert not any("A-100" in str(span.attributes) for span in spans)
+    with pytest.raises(FrozenMissError):
+        replay(store, AGENT, policy_model, result.run_id, config=WEAKENED_CONFIG)
+    failed = exporter.get_finished_spans()[-1]
+    assert failed.status.description == "FrozenMissError"
+    assert not any("B-200" in span.to_json() for span in exporter.get_finished_spans())
